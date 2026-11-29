@@ -1,0 +1,35 @@
+# Avisos de dependencias (auditoría de seguridad, 2026-11-28). Los PR van a develop, como el resto
+# del trabajo. Una vez por semana, agrupando lo menor y los parches para no llenar la cola de PR;
+# los avisos de seguridad de GitHub abren PR aparte, sin esperar al lunes.
+version: 2
+updates:
+  - package-ecosystem: "pip"
+    directory: "/"
+    target-branch: "develop"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    groups:
+      pip-menores:
+        update-types: ["minor", "patch"]
+  - package-ecosystem: "docker"
+    directory: "/"
+    target-branch: "develop"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    groups:
+      docker-menores:
+        update-types: ["minor", "patch"]
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    target-branch: "develop"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    groups:
+      github-actions-menores:
+        update-types: ["minor", "patch"]
