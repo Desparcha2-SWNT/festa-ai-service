@@ -84,6 +84,9 @@ jobs:
 
       # Análisis de SonarCloud desde el CI, con la cobertura (coverage.xml de pytest-cov).
       # Requiere SONAR_TOKEN (secreto de la organización) y el análisis automático apagado en el proyecto.
+      # SonarCloud ya no respeta sonar.sources ni sonar.tests (adivina qué es prueba): sin
+      # sonar.coverage.exclusions, un archivo de pruebas podía contar como código sin cubrir y tumbar
+      # la compuerta de cobertura de un PR.
       - name: Análisis de SonarCloud
         if: always() && hashFiles('coverage.xml') != ''
         uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
@@ -93,6 +96,7 @@ jobs:
           args: >
             -Dsonar.organization=desparcha2-swnt
             -Dsonar.projectKey=Desparcha2-SWNT_festa-ai-service
+            -Dsonar.coverage.exclusions=tests/**
             -Dsonar.sources=app
             -Dsonar.tests=tests
             -Dsonar.python.version=3.12
