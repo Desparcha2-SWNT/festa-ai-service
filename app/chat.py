@@ -122,8 +122,7 @@ def context_message(prefs: dict | None, candidates: list[dict]) -> str:
     """Bloque de datos (no instrucciones) para el modelo, delimitado y en JSON."""
     who = []
     if prefs:
-        if prefs.get("displayName"):
-            who.append(f"Se llama {prefs['displayName']}.")
+        # El nombre no va al proveedor externo: no ayuda a recomendar y es un dato personal (Ley 1581).
         if prefs.get("interests"):
             who.append(f"Le interesan planes: {', '.join(prefs['interests'])}.")
         if prefs.get("homeZone"):
