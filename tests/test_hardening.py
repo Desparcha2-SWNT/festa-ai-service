@@ -77,3 +77,22 @@ async def test_limite_de_descripciones_es_independiente_del_chat():
     assert ok1 is True
     assert ok2 is False
     assert chat_ok is True
+
+
+# Auditoría de seguridad (2026-11-28): datos mínimos hacia el proveedor y en los logs.
+def test_el_nombre_del_usuario_no_va_al_proveedor():
+    contexto = chat.context_message({"displayName": "Carolina Pérez", "interests": ["musical"]}, [])
+    assert "Carolina" not in contexto
+    assert "musical" in contexto
+
+
+def test_el_error_del_proveedor_no_guarda_el_cuerpo():
+    import httpx
+
+    from app import llm
+
+    res = httpx.Response(400, json={"error": {"message": "eco del prompt: Carolina vive en Chapinero", "type": "invalid_request_error", "code": "bad"}})
+    resumen = llm.error_summary(res)
+    assert "Carolina" not in resumen and "Chapinero" not in resumen
+    assert "invalid_request_error" in resumen
+    assert llm.error_summary(httpx.Response(502, text="<html>proxy</html>")) == "sin cuerpo JSON"

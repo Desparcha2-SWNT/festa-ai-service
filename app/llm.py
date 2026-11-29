@@ -18,6 +18,17 @@ from .config import get_settings
 log = logging.getLogger("ai-service")
 
 
+
+def error_summary(res) -> str:
+    """Tipo y código del error del proveedor, sin el cuerpo: el texto puede traer eco del prompt (datos del usuario)."""
+    try:
+        err = res.json().get("error", {})
+    except ValueError:
+        return "sin cuerpo JSON"
+    if isinstance(err, dict):
+        return " ".join(str(err[k]) for k in ("type", "code") if err.get(k)) or "sin detalle"
+    return "sin detalle"
+
 class LLMError(Exception):
     """Falla del proveedor (red, cuota, respuesta inválida). La API responde 503."""
 
@@ -103,13 +114,13 @@ async def _openai(http, provider, key, system, messages, model, json_output, max
     url = f"{_OPENAI_COMPATIBLE[provider]}/chat/completions"
     res = await http.post(url, headers={"Authorization": f"Bearer {key}"}, json=body)
     if res.status_code != 200:
-        raise LLMError(f"{provider} {res.status_code}: {res.text[:300]}")
+        raise LLMError(f"{provider} {res.status_code}: {error_summary(res)}")
     data = res.json()
     usage = data.get("usage", {})
     try:
         text = data["choices"][0]["message"]["content"] or ""
     except (KeyError, IndexError, TypeError) as err:
-        raise LLMError(f"{provider} sin texto: {str(data)[:300]}") from err
+        raise LLMError(f"{provider} sin texto (claves: {sorted(data) if isinstance(data, dict) else type(data).__name__})") from err
     return LLMResult(text, provider, model, usage.get("prompt_tokens", 0), usage.get("completion_tokens", 0))
 
 
@@ -124,7 +135,7 @@ async def _ollama(http, base_url, system, messages, model, json_output, max_toke
     }
     res = await http.post(f"{base_url.rstrip('/')}/api/chat", json=body)
     if res.status_code != 200:
-        raise LLMError(f"ollama {res.status_code}: {res.text[:300]}")
+        raise LLMError(f"ollama {res.status_code}: {error_summary(res)}")
     data = res.json()
     return LLMResult(data["message"]["content"], "ollama", model, data.get("prompt_eval_count", 0), data.get("eval_count", 0))
 
