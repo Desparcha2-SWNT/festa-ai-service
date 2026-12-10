@@ -41,9 +41,12 @@ class Messaging:
         self._task = asyncio.create_task(self._run())
         stop_wait = asyncio.create_task(self.stop_event.wait())
         ready_wait = asyncio.create_task(self.ready.wait())
-        await asyncio.wait({stop_wait, ready_wait}, return_when=asyncio.FIRST_COMPLETED)
+        await asyncio.wait({stop_wait, ready_wait, self._task}, return_when=asyncio.FIRST_COMPLETED)
         for t in (stop_wait, ready_wait):
             t.cancel()
+        if self._task.done() and not self.ready.is_set() and not self._task.cancelled():
+            # _run terminó antes de la primera conexión (p. ej. configuración inválida): propaga su error.
+            self._task.result()
 
     def down_for(self) -> float:
         """Segundos que lleva la mensajería caída (0 si está conectada)."""

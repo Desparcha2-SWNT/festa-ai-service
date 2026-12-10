@@ -114,3 +114,14 @@ async def test_health_da_503_si_la_mensajeria_lleva_caida_demasiado(monkeypatch)
         res = await c.get("/health")
     assert res.status_code == 503
     assert res.json() == {"status": "messaging-down", "downForSeconds": 75}
+
+
+async def test_si_la_configuracion_falla_antes_de_conectar_start_lo_propaga(monkeypatch):
+    def configuracion_invalida():
+        raise RuntimeError("configuración inválida")
+
+    monkeypatch.setattr(supervisor, "get_settings", configuracion_invalida)
+    messaging = supervisor.Messaging(retry_s=0.01, connect=None)
+
+    with pytest.raises(RuntimeError, match="configuración inválida"):
+        await asyncio.wait_for(messaging.start(), timeout=2)
